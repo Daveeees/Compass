@@ -11,14 +11,19 @@ body{font-family:Inter,system-ui,sans-serif;background:#f3f3ea;color:#1d3b2f}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
 header{display:flex;justify-content:space-between;align-items:center;background:#173a2e;color:#fff;padding:12px 28px}
 header b{font-size:24px;display:flex;align-items:center;gap:12px}
-header i{background:#fff;border-radius:8px;width:42px;height:42px;display:grid;place-items:center;font-style:normal}
+header i{background:#fff;border-radius:8px;width:42px;height:42px;display:grid;place-items:center;font-style:normal;overflow:hidden}
+header i img{width:42px;height:42px;object-fit:cover;display:block}
 .chip{background:#ffffff1f;padding:8px 14px;border-radius:8px;font-size:14px}
 #gps:before{content:'● ';color:#c6e88a}
 #gps.off:before{color:#8a9a90}
 main{display:grid;grid-template-columns:1fr 324px;gap:20px;max-width:1200px;margin:auto;padding:24px 28px}
 small{font-size:11px;letter-spacing:.08em;font-weight:700;color:#4a6357}
 h1{font-size:34px}
-.tag{align-self:end;justify-self:end;background:#dfeccf;padding:8px 14px;border-radius:20px;font-size:13px}
+.status{align-self:end;justify-self:end;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sim{background:#fff;border:1px solid #d7dac8;padding:7px 12px;border-radius:20px;font-size:12px;font-weight:600;color:#4a6357}
+.sim:hover{background:#fafaf3}
+.tag{background:#dfeccf;padding:8px 14px;border-radius:20px;font-size:13px;font-weight:600}
+.tag.off{background:#f6dfd1;color:#9e3f1b}
 #map{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:800/595}
 svg{display:block;width:100%;height:100%}
 [data-i]{cursor:pointer}
@@ -33,30 +38,39 @@ path[data-i]:hover{opacity:.75}
 #me{pointer-events:none;z-index:3;transition:.3s}
 #me:before{content:'';display:block;width:16px;height:16px;border-radius:50%;background:#1d6fb8;border:3px solid #fff;box-shadow:0 0 0 14px #1d6fb833}
 #me span{position:absolute;left:18px;top:22px;background:#174a7c;color:#fff;font-size:12px;padding:5px 9px;border-radius:5px;white-space:nowrap}
+#me.off:before{background:#9e3f1b;box-shadow:0 0 0 14px #9e3f1b33}
+#me.off span{background:#9e3f1b}
 .fl{background:none;font-size:24px;transform:translate(-50%,-90%);animation:p .4s;z-index:4}
 @keyframes p{from{scale:0}}
 .card{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(320px,90%);background:#fff;border-radius:14px;padding:18px;box-shadow:0 6px 20px #0003;z-index:5}
 .card h3{margin-bottom:8px}
 .card p{font-size:14px;color:#4a6357}
+.card .go{display:inline-block;margin-top:12px;background:#173a2e;color:#fff;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none}
 .x{position:absolute;right:10px;top:8px;background:none;font-size:22px}
 #sheet div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 #sheet [data-a]{background:#f3f3ea;border-radius:10px;padding:12px 6px;font-size:13px}
 #toast{position:absolute;top:16px;left:50%;transform:translateX(-50%);background:#173a2e;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;z-index:6}
 aside{display:flex;flex-direction:column;gap:14px}
+.alert{background:#fdf3ec;border:1px solid #e6b89c;border-radius:14px;padding:18px}
+.alert .badge{display:inline-block;background:#f6dfd1;color:#9e3f1b;font-size:11px;font-weight:700;letter-spacing:.05em;padding:4px 9px;border-radius:6px;margin-bottom:10px}
+.alert h2{font-size:20px;margin-bottom:8px}
+.alert p{font-size:13px;color:#4a6357;line-height:1.45}
+.alert button{width:100%;margin:14px 0 10px;padding:11px;border-radius:10px;background:#9e3f1b;color:#fff;font-weight:600;font-size:14px}
+.alert small{display:block;font-size:12px;letter-spacing:0;font-weight:400;color:#6c5a4e}
 .box{background:#fafaf3;border:1px solid #e1e3d4;border-radius:14px;padding:18px}
 .box h2{font-size:20px;margin-bottom:14px}
 .box p{display:grid;grid-template-columns:18px 1fr;gap:2px 10px;margin-top:12px;font-weight:600;font-size:14px}
 .box p em{grid-column:2;font-style:normal;font-weight:400;font-size:12px;color:#4a6357}
 .box p:before{content:'';width:16px;height:16px;border-radius:4px;border:1px dashed var(--b);background:var(--c);margin-top:2px}
 .biv{display:flex;align-items:center;gap:12px;background:#e3edd5;text-align:left;padding:14px}
-@media(max-width:900px){main{grid-template-columns:1fr}.tag{justify-self:start}}
+@media(max-width:900px){main{grid-template-columns:1fr}.status{justify-self:start}}
 </style>
 </head>
 <body>
-<header><b><i>🧭</i>Compass</b><span class="chip">Carte de randonnée</span><span id="gps" class="chip off">GPS inactif</span></header>
+<header><b><i><img src="image.png" alt="Compass"/></i>Compass</b><span class="chip">Carte de randonnée</span><span id="gps" class="off">GPS inactif</span></header>
 <main>
 <div><small>CARTE DE RANDONNÉE / SECTEUR FICTIF</small><h1>Val des Aulnes</h1></div>
-<span class="tag">● Sur le sentier</span>
+<div class="status"><button id="offBtn" class="sim">Simuler hors sentier</button><span id="tag" class="tag">● Sur le sentier</span></div>
 <div id="map">
 <svg viewBox="0 0 800 595">
 <pattern id="h" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#eccba6"/><path d="M0 0V10" stroke="#c4825a"/></pattern>
@@ -71,6 +85,7 @@ aside{display:flex;flex-direction:column;gap:14px}
 <use href="#trail" stroke="#fff" stroke-width="7"/>
 <use href="#trail" stroke="#33503f" stroke-width="3" stroke-dasharray="8 6"/>
 <polyline id="trace" fill="none" stroke="#1d6fb8" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+<g id="offPath" hidden><line x1="410" y1="310" x2="512" y2="290" stroke="#9e3f1b" stroke-width="2.5" stroke-dasharray="5 4"/><circle cx="410" cy="310" r="5" fill="#fff" stroke="#9e3f1b" stroke-width="2.5"/></g>
 <g font-size="11" font-weight="700" fill="#4a6357" letter-spacing="1.5"><text x="50" y="148">BOIS DES AULNES</text><text x="476" y="407">CRÊTE DU SIGNAL</text><text x="577" y="428" letter-spacing="0">1 240 m</text><text x="24" y="562" letter-spacing="0">200 m</text></g>
 <path d="M24 568v4h55v-4" fill="none" stroke="#4a6357"/>
 </svg>
@@ -82,11 +97,18 @@ aside{display:flex;flex-direction:column;gap:14px}
 <button class="l" data-i="chamois" style="left:84%;top:89%">🐐 Chamois</button>
 <div id="me" style="left:51.25%;top:52.1%"><span>Vous êtes ici</span></div>
 <div class="fab"><button id="add" title="Ajouter une bonne action">🌸</button><button id="loc" title="Suivi GPS">⌖</button></div>
-<div id="pop" class="card" hidden><button class="x">×</button><h3></h3><p></p></div>
+<div id="pop" class="card" hidden><button class="x">×</button><h3></h3><p></p><a id="popLink" class="go" href="chamois.html" hidden>Voir la fiche espèce →</a></div>
 <div id="sheet" class="card" hidden><button class="x">×</button><h3>🌸 Signaler une bonne action</h3><p>Une fleur sera posée à votre position.</p><div><button data-a="Déchets ramassés">🗑️<br>Déchets ramassés</button><button data-a="Sentier dégagé">🪵<br>Sentier dégagé</button><button data-a="Plantation">🌱<br>Plantation</button><button data-a="Aide à un randonneur">🤝<br>Aide apportée</button></div></div>
 <div id="toast" hidden></div>
 </div>
 <aside>
+<div id="offAlert" class="alert" hidden>
+<span class="badge">⚠ ZONE PROTÉGÉE</span>
+<h2>Vous avez quitté le sentier</h2>
+<p>Revenez sur le chemin balisé. Évitez de traverser l'herbe pour ne pas déranger la faune.</p>
+<button id="backBtn">↩ Revenir au sentier</button>
+<small>Le bivouac est à éviter dans cette zone.</small>
+</div>
 <div class="box"><h2>Repères sur la carte</h2>
 <p style="--c:#f2d3b3;--b:#b05a33">Zone protégée<em>Évitez de quitter le sentier.</em></p>
 <p style="--c:#d6e6c8;--b:#4f7a4f">Habitat potentiel<em>Tétras-lyre et chamois.</em></p>
@@ -100,20 +122,35 @@ aside{display:flex;flex-direction:column;gap:14px}
 const $=s=>document.querySelector(s),map=$('#map'),pop=$('#pop'),sheet=$('#sheet'),trail=$('#trail'),trace=$('#trace'),gps=$('#gps'),loc=$('#loc');
 const L='Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.';
 const info={zone:['🛡️ Zone protégée'],tetras:['🐦 Habitat du tétras-lyre'],chamois:['🐐 Habitat du chamois'],bivouac:['⛺ Bivouac du Col']};
-let me={x:410,y:310},pts=[],n=0,watch=null,sim=null,o=null;
+let me={x:410,y:310},onTrail={x:410,y:310},off=false,pts=[],n=0,watch=null,sim=null,o=null;
 const pct=(el,x,y)=>{el.style.left=x/8+'%';el.style.top=y/5.95+'%'};
 let d='';
 [[110,320,9],[630,600,10],[420,60,6]].forEach(([cx,cy,k])=>{for(let i=1;i<=k;i++){d+='<path d="';for(let a=0;a<63;a++){const t=a/10,r=i*26*(1+.18*Math.sin(3*t+i)+.08*Math.cos(5*t));d+=(a?'L':'M')+(cx+r*Math.cos(t)*1.4|0)+' '+(cy+r*Math.sin(t)|0)}d+='Z"/>'}});
 topo.innerHTML=d;
 const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(e.t);e.t=setTimeout(()=>e.hidden=true,2000)};
 const status=(t,off)=>{gps.textContent=t;gps.classList.toggle('off',!!off);loc.classList.toggle('on',!off)};
-function place(x,y){me={x,y};pct($('#me'),x,y);pts.push(x.toFixed(1)+','+y.toFixed(1));trace.setAttribute('points',pts.join(' '))}
+function setOff(v){
+  off=v;
+  if(v){stop();onTrail={...me};me={x:512,y:290};const[l,c]=$('#offPath').children;l.setAttribute('x1',onTrail.x);l.setAttribute('y1',onTrail.y);c.setAttribute('cx',onTrail.x);c.setAttribute('cy',onTrail.y)}
+  else me={...onTrail};
+  pct($('#me'),me.x,me.y);
+  $('#me').classList.toggle('off',v);
+  $('#me span').textContent=v?'Hors sentier':'Vous êtes ici';
+  $('#tag').classList.toggle('off',v);
+  $('#tag').textContent=v?'● Hors sentier':'● Sur le sentier';
+  $('#offAlert').hidden=!v;
+  $('#offPath').toggleAttribute('hidden',!v);
+  $('#offBtn').textContent=v?'Revenir au sentier':'Simuler hors sentier';
+}
+function place(x,y){if(off)setOff(false);me={x,y};pct($('#me'),x,y);pts.push(x.toFixed(1)+','+y.toFixed(1));trace.setAttribute('points',pts.join(' '))}
 function stop(){clearInterval(sim);sim=null;if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;status('GPS inactif',1)}
 function simulate(){const len=trail.getTotalLength();let s=0,b=1e9;for(let l=0;l<len;l+=4){const p=trail.getPointAtLength(l),q=(p.x-me.x)**2+(p.y-me.y)**2;if(q<b){b=q;s=l}}sim=setInterval(()=>{s=(s+3)%len;const p=trail.getPointAtLength(s);place(p.x,p.y)},150);status('GPS simulé');toast('GPS indisponible : simulation sur le sentier')}
 loc.onclick=()=>{if(watch!==null||sim)return stop();if(!navigator.geolocation)return simulate();status('Recherche GPS…');watch=navigator.geolocation.watchPosition(p=>{const{latitude:a,longitude:b}=p.coords;o??={a,b,x:me.x,y:me.y};place(o.x+(b-o.b)*111320*Math.cos(a*Math.PI/180)*.275,o.y-(a-o.a)*110540*.275);status('GPS actif')},()=>{stop();simulate()},{enableHighAccuracy:true})};
+$('#offBtn').onclick=()=>setOff(!off);
+$('#backBtn').onclick=()=>setOff(false);
 $('#add').onclick=()=>{pop.hidden=true;sheet.hidden=!sheet.hidden};
 document.querySelectorAll('.x').forEach(b=>b.onclick=()=>b.parentNode.hidden=true);
-document.addEventListener('click',e=>{const t=e.target.closest('[data-i]');if(!t)return;const[h,p]=info[t.dataset.i];pop.children[1].textContent=h;pop.children[2].textContent=p||L;pop.hidden=false;sheet.hidden=true});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-i]');if(!t)return;const[h,p]=info[t.dataset.i];pop.children[1].textContent=h;pop.children[2].textContent=p||L;$('#popLink').hidden=t.dataset.i!=='chamois';pop.hidden=false;sheet.hidden=true});
 sheet.onclick=e=>{const c=e.target.closest('[data-a]');if(!c)return;const f=document.createElement('button'),id='f'+ ++n;f.className='fl';f.dataset.i=id;f.textContent='🌸';info[id]=['🌸 '+c.dataset.a,'Ajoutée le '+new Date().toLocaleString('fr-FR')+'. '+L];pct(f,me.x+(Math.random()-.5)*16,me.y+(Math.random()-.5)*16);map.append(f);sheet.hidden=true;$('#count').textContent=n;toast('Fleur ajoutée à votre position')};
 </script>
 </body>
