@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compass – Val des Aulnes</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{font-family:Inter,system-ui,sans-serif;background:#f3f3ea;color:#1d3b2f}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+header{display:flex;justify-content:space-between;align-items:center;background:#173a2e;color:#fff;padding:12px 28px}
+header b{font-size:24px;display:flex;align-items:center;gap:12px}
+header i{background:#fff;border-radius:8px;width:42px;height:42px;display:grid;place-items:center;font-style:normal}
+.chip{background:#ffffff1f;padding:8px 14px;border-radius:8px;font-size:14px}
+#gps:before{content:'● ';color:#c6e88a}
+#gps.off:before{color:#8a9a90}
+main{display:grid;grid-template-columns:1fr 324px;gap:20px;max-width:1200px;margin:auto;padding:24px 28px}
+small{font-size:11px;letter-spacing:.08em;font-weight:700;color:#4a6357}
+h1{font-size:34px}
+.tag{align-self:end;justify-self:end;background:#dfeccf;padding:8px 14px;border-radius:20px;font-size:13px}
+.wrap{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:800/595}
+#map{height:100%;font-family:inherit}
+.lbl{background:#fffd;border:0;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:600;color:#1d3b2f;box-shadow:0 1px 3px #0002;white-space:nowrap}
+.lbl:before{display:none}
+span.lbl{display:inline-block;transform:translate(-50%,-50%);cursor:pointer}
+.me{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:#1d6fb8;border:3px solid #fff;box-shadow:0 0 0 12px #1d6fb833}
+.here{position:absolute;left:14px;top:12px;background:#174a7c;color:#fff;font-size:12px;padding:5px 9px;border-radius:5px;white-space:nowrap}
+.fl{display:inline-block;font-size:26px;transform:translate(-50%,-95%);animation:p .4s}
+@keyframes p{from{scale:0}}
+.leaflet-popup-content-wrapper{border-radius:12px}
+.leaflet-popup-content b{font-size:15px}
+.leaflet-popup-content p{margin:6px 0 0;color:#4a6357}
+.fab{position:absolute;right:14px;bottom:24px;display:flex;flex-direction:column;gap:10px;z-index:1000}
+.fab button{width:48px;height:48px;border-radius:12px;background:#fff;box-shadow:0 2px 6px #0003;font-size:22px}
+#add{background:#f3a6c4!important}
+#loc.on{background:#1d6fb8!important;color:#fff}
+.card{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(340px,90%);background:#fff;border-radius:14px;padding:18px;box-shadow:0 6px 20px #0003;z-index:1000}
+.card p{font-size:14px;color:#4a6357}
+.x{position:absolute;right:10px;top:8px;background:none;font-size:22px}
+#sheet div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#sheet [data-a]{background:#f3f3ea;border-radius:10px;padding:12px 6px;font-size:13px}
+#toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#173a2e;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;z-index:1000}
+aside{display:flex;flex-direction:column;gap:14px}
+.box{background:#fafaf3;border:1px solid #e1e3d4;border-radius:14px;padding:18px}
+.box h2{font-size:20px;margin-bottom:14px}
+.box p{display:grid;grid-template-columns:18px 1fr;gap:2px 10px;margin-top:12px;font-weight:600;font-size:14px}
+.box p em{grid-column:2;font-style:normal;font-weight:400;font-size:12px;color:#4a6357}
+.box p:before{content:'';width:16px;height:16px;border-radius:4px;border:1px dashed var(--b);background:var(--c);margin-top:2px}
+.biv{display:flex;align-items:center;gap:12px;background:#e3edd5;text-align:left;padding:14px}
+@media(max-width:900px){main{grid-template-columns:1fr}.tag{justify-self:start}.wrap{aspect-ratio:auto;height:70vh}}
+</style>
+</head>
+<body>
+<header><b><i>🧭</i>Compass</b><span class="chip">Carte de randonnée</span><span id="gps" class="chip off">GPS inactif</span></header>
+<main>
+<div><small>CARTE DE RANDONNÉE / SECTEUR DE TEST</small><h1>Val des Aulnes</h1></div>
+<span class="tag">● Sur le sentier</span>
+<div class="wrap">
+<div id="map"></div>
+<div class="fab"><button id="home" title="Revenir au secteur">🏔️</button><button id="add" title="Ajouter une bonne action">🌸</button><button id="loc" title="Suivi GPS">⌖</button></div>
+<div id="sheet" class="card" hidden><button class="x">×</button><h3>🌸 Signaler une bonne action</h3><p>Une fleur sera posée à votre position.</p><div><button data-a="Déchets ramassés">🗑️<br>Déchets ramassés</button><button data-a="Sentier dégagé">🪵<br>Sentier dégagé</button><button data-a="Plantation">🌱<br>Plantation</button><button data-a="Aide à un randonneur">🤝<br>Aide apportée</button></div></div>
+<div id="toast" hidden></div>
+</div>
+<aside>
+<div class="box"><h2>Repères sur la carte</h2>
+<p style="--c:#f2d3b3;--b:#b05a33">Zone protégée<em>Évitez de quitter le sentier.</em></p>
+<p style="--c:#d6e6c8;--b:#4f7a4f">Habitat potentiel<em>Tétras-lyre et chamois.</em></p>
+<p style="--c:#fff;--b:#33503f">Sentier balisé<em>Suivez le tracé en pointillés.</em></p>
+<p style="--c:#f3a6c4;--b:#c0507c"><span>Bonnes actions : <b id="count">0</b></span><em>Fleurs déposées par les randonneurs.</em></p>
+</div>
+<button class="box biv" onclick="map.flyTo(biv.getLatLng(),16);biv.openPopup()">⛺<span><b>Bivouac du Col</b><br><small>Aire dédiée · vérifier les règles locales</small></span></button>
+</aside>
+</main>
+<script>
+const $=s=>document.querySelector(s),sheet=$('#sheet'),gps=$('#gps'),loc=$('#loc');
+const T='Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.';
+const C=[45.977,6.885],P=(a,b)=>[C[0]+a/1000,C[1]+b/1000],pts=a=>a.map(p=>P(...p)),info=h=>`<b>${h}</b><p>${T}</p>`,icon=h=>L.divIcon({className:'',html:h,iconSize:null});
+const ign=(l,f)=>L.tileLayer(`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${l}&STYLE=normal&FORMAT=image/${f}&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,{maxZoom:19,attribution:'© IGN – Géoplateforme'});
+const plan=ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','png'),map=L.map('map',{layers:[plan]}).setView(P(0,0),15);
+L.control.layers({'Plan IGN':plan,'Photos aériennes':ign('ORTHOIMAGERY.ORTHOPHOTOS','jpeg')}).addTo(map);
+const zone=(t,h,c,f,a)=>L.polygon(pts(a),{color:c,fillColor:f,fillOpacity:.45,weight:2,dashArray:'6 5'}).bindPopup(info(h)).bindTooltip(t,{permanent:true,direction:'center',className:'lbl'}).addTo(map);
+zone('Zone protégée','🛡️ Zone protégée','#b05a33','#e9b98f',[[10,7],[11,13],[8,18],[2,18],[-3,14],[-2,8],[2,5],[6,6]]);
+zone('🐦 Tétras-lyre','🐦 Habitat du tétras-lyre','#4f7a4f','#9fc58f',[[6,-14],[7,-8],[3,-5],[-1,-6],[-2,-12],[1,-16]]);
+zone('🐐 Chamois','🐐 Habitat du chamois','#4f7a4f','#9fc58f',[[-6,6],[-5,12],[-9,16],[-13,12],[-12,6]]);
+const tr=pts([[12,6],[8,4],[5,0],[2,-1],[0,0],[-3,-1],[-6,-4],[-9,-8],[-12,-10]]);
+L.polyline(tr,{color:'#fff',weight:7}).addTo(map);
+L.polyline(tr,{color:'#33503f',weight:3,dashArray:'8 6'}).addTo(map);
+const biv=L.marker(P(-8,-12),{icon:icon('<span class="lbl">⛺ Bivouac du Col</span>')}).bindPopup(info('⛺ Bivouac du Col')).addTo(map);
+const me=L.marker(P(0,0),{icon:icon('<i class="me"></i><span class="here">Vous êtes ici</span>'),zIndexOffset:1000,interactive:false}).addTo(map);
+const acc=L.circle(P(0,0),{radius:0,weight:1,color:'#1d6fb8',fillOpacity:.1,interactive:false}).addTo(map),trace=L.polyline([],{color:'#1d6fb8',weight:4,opacity:.7}).addTo(map);
+let watch=null,first=true,n=0;
+const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(e.t);e.t=setTimeout(()=>e.hidden=true,3500)};
+const status=(t,off)=>{gps.textContent=t;gps.classList.toggle('off',!!off);loc.classList.toggle('on',!off)};
+function stop(){navigator.geolocation.clearWatch(watch);watch=null;status('GPS inactif',1)}
+loc.onclick=()=>{if(watch!==null)return stop();if(!isSecureContext||!navigator.geolocation)return toast('GPS bloqué : ouvrez la page en HTTPS');status('Recherche GPS…');first=true;watch=navigator.geolocation.watchPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];me.setLatLng(ll);acc.setLatLng(ll).setRadius(p.coords.accuracy);trace.addLatLng(ll);if(first)map.setView(ll,16);first=false;status('GPS ±'+Math.round(p.coords.accuracy)+' m')},e=>{stop();toast(['','Localisation refusée : autorisez-la dans Chrome','Position introuvable : activez la localisation','Délai dépassé, réessayez'][e.code])},{enableHighAccuracy:true})};
+$('#home').onclick=()=>map.flyTo(P(0,0),15);
+$('#add').onclick=()=>sheet.hidden=!sheet.hidden;
+$('.x').onclick=()=>sheet.hidden=true;
+sheet.onclick=e=>{const c=e.target.closest('[data-a]');if(!c)return;L.marker(me.getLatLng(),{icon:icon('<span class="fl">🌸</span>'),zIndexOffset:2000}).bindPopup(`<b>🌸 ${c.dataset.a}</b><p>Ajoutée le ${new Date().toLocaleString('fr-FR')}. ${T}</p>`).addTo(map);sheet.hidden=true;$('#count').textContent=++n;toast('Fleur ajoutée à votre position')};
+</script>
+</body>
+</html>
