@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compass – Chamois</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:Inter,system-ui,sans-serif;background:#f3f3ea;color:#1d3b2f}
+header{display:flex;justify-content:space-between;align-items:center;background:#173a2e;color:#fff;padding:12px 28px}
+header b{font-size:24px;display:flex;align-items:center;gap:12px}
+header i{background:#fff;border-radius:8px;width:42px;height:42px;display:grid;place-items:center;font-style:normal;overflow:hidden}
+header i img{width:42px;height:42px;object-fit:cover;display:block}
+.chip{background:#ffffff1f;padding:8px 14px;border-radius:8px;font-size:14px;color:#fff;text-decoration:none}
+.chip:hover{background:#ffffff33}
+main{max-width:1200px;margin:auto;padding:24px 28px}
+.meta{display:flex;align-items:center;gap:10px}
+.pill{background:#dfeccf;color:#274736;font-size:11px;font-weight:700;letter-spacing:.08em;padding:4px 9px;border-radius:6px}
+small{font-size:11px;letter-spacing:.08em;font-weight:700;color:#4a6357}
+h1{font-size:40px;line-height:1.1;margin:8px 0 4px}
+.sci{font-style:italic;color:#4a6357;font-size:16px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:24px;align-items:start}
+.photos{display:grid;grid-template-columns:1.9fr 1fr;gap:12px}
+.ph{height:350px;background:#e6e8da;border:1px dashed #b9beaa;border-radius:12px;display:grid;place-items:center;position:relative;overflow:hidden;color:#4a6357;font-size:13px;text-align:center;padding:12px}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cap{font-size:12px;color:#4a6357;margin-top:6px}
+h2{font-size:22px;margin-bottom:8px}
+.desc{font-size:15px;line-height:1.5;color:#354e41;margin-bottom:16px}
+.info{background:#fafaf3;border:1px solid #e1e3d4;border-radius:14px;overflow:hidden}
+.row{padding:16px 18px}
+.row+.row{border-top:1px solid #e1e3d4}
+.row h3{font-size:15px;margin-bottom:4px}
+.row p{font-size:14px;line-height:1.45;color:#4a6357}
+.sub{margin:26px 0 12px}
+.tips{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.tip{border-radius:14px;padding:16px 18px}
+.tip h3{font-size:15px;margin-bottom:6px}
+.tip p{font-size:14px;line-height:1.45;color:#354e41}
+.do{background:#e6efe0;border:1px solid #cfdcb9}
+.dont{background:#f9ebe2;border:1px solid #ebd0bf}
+.dont h3{color:#8e3919}
+@media(max-width:900px){.grid,.photos,.tips{grid-template-columns:1fr}.ph{height:240px}}
+</style>
+</head>
+<body>
+<header>
+<b><i><img src="image.png" alt="Compass"/></i>Compass</b>
+<a class="chip" href="compass.html">← Carte de randonnée</a>
+</header>
+<main>
+<div class="meta"><span class="pill">FAUNE</span><small>FICHE ESPÈCE</small></div>
+<h1>Chamois</h1>
+<p class="sci">Rupicapra rupicapra</p>
+<div class="grid">
+<div>
+<div class="photos">
+<div class="ph"><img src="chamois.png" alt="Chamois sur un rocher" onerror="this.remove()"><span>Image 1 (chamois1.jpg)</span></div>
+<div class="ph"><img src="chamois2.png" alt="Chamois en montagne" onerror="this.remove()"><span>Image 2 (chamois2.jpg)</span></div>
+</div>
+<p class="cap">Images d’illustration générées</p>
+</div>
+<div>
+<h2>Comment le reconnaître</h2>
+<p class="desc">Le chamois se reconnaît à ses cornes fines recourbées vers l’arrière et aux bandes sombres qui traversent ses yeux. Ses sabots lui permettent de se déplacer sur les pentes raides.</p>
+<div class="info">
+<div class="row"><h3>Habitat</h3><p>Pelouses d’altitude, éboulis et falaises. Il fréquente aussi les forêts de montagne, notamment en hiver.</p></div>
+<div class="row"><h3>Reproduction</h3><p>Rut en novembre et décembre. Les femelles mettent généralement bas en mai ou juin, le plus souvent d’un seul chevreau.</p></div>
+</div>
+</div>
+</div>
+<h2 class="sub">Si vous croisez un chamois</h2>
+<div class="tips">
+<div class="tip do"><h3>À faire</h3><p>Restez sur le sentier. Observez en silence, à distance, de préférence aux jumelles.</p></div>
+<div class="tip dont"><h3>À éviter</h3><p>Ne l’approchez pas, ne le poursuivez pas et ne le nourrissez pas, même s’il paraît calme.</p></div>
+</div>
+</main>
+</body>
+</html>
