@@ -338,6 +338,129 @@
       text-align: left;
     }
 
+    /* ---------- Import de trace GPX ---------- */
+
+    #gpx-import-button {
+      background: #fde2cf;
+    }
+
+    .map-container.drop-target::after {
+      content: 'Déposez le fichier .gpx ici';
+      position: absolute;
+      inset: 0;
+      z-index: 1001;
+      display: grid;
+      place-items: center;
+      border: 3px dashed #fff;
+      border-radius: 14px;
+      background: #173a2ecc;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    span.map-label.gpx-endpoint {
+      transform: translate(-50%, -150%);
+    }
+
+    .gpx-waypoint {
+      display: inline-block;
+      font-size: 22px;
+      transform: translate(-50%, -90%);
+      cursor: pointer;
+    }
+
+    .gpx-hint {
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: #4a6357;
+    }
+
+    .gpx-open-button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      background: #173a2e;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    #gpx-details {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #e1e3d4;
+    }
+
+    #gpx-name {
+      display: block;
+      font-size: 15px;
+      overflow-wrap: anywhere;
+    }
+
+    .gpx-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .gpx-stats div {
+      padding: 6px 8px;
+      border: 1px solid #e1e3d4;
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .gpx-stats dt {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: #4a6357;
+    }
+
+    .gpx-stats dd {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    #gpx-profile {
+      display: block;
+      width: 100%;
+      height: auto;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #gpx-profile text {
+      font-size: 9px;
+      fill: #4a6357;
+      paint-order: stroke;
+      stroke: #fafaf3;
+      stroke-width: 3px;
+    }
+
+    #gpx-cursor-info {
+      min-height: 16px;
+      font-size: 12px;
+      color: #4a6357;
+    }
+
+    .gpx-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .gpx-actions button {
+      flex: 1;
+      padding: 8px;
+      border-radius: 8px;
+      background: #f3f3ea;
+      font-size: 13px;
+    }
+
     @media (max-width: 900px) {
       main {
         grid-template-columns: 1fr;
@@ -375,7 +498,10 @@
     <div class="map-container">
       <div id="map"></div>
 
+      <input type="file" id="gpx-file-input" accept=".gpx,application/gpx+xml" hidden>
+
       <div class="map-buttons">
+        <button id="gpx-import-button" class="gpx-open-file" title="Importer une trace GPX">📂</button>
         <button id="home-button" title="Revenir au secteur">🏔️</button>
         <button id="add-flower-button" title="Ajouter une bonne action">🌸</button>
         <button id="gps-button" title="Suivi GPS">⌖</button>
@@ -415,6 +541,25 @@
           <span>Bonnes actions : <b id="flower-count">0</b></span>
           <em>Fleurs déposées par les randonneurs.</em>
         </p>
+      </div>
+
+      <div class="panel">
+        <h2>Trace GPX</h2>
+        <div class="gpx-hint">Importez un fichier .gpx (Visorando, montre GPS…) pour l’afficher sur la carte.</div>
+        <button class="gpx-open-button gpx-open-file">📂 Importer une trace GPX</button>
+
+        <div id="gpx-details" hidden>
+          <b id="gpx-name"></b>
+          <dl id="gpx-stats" class="gpx-stats"></dl>
+          <div id="gpx-profile-container">
+            <svg id="gpx-profile" viewBox="0 0 288 110"></svg>
+            <div id="gpx-cursor-info"></div>
+          </div>
+          <div class="gpx-actions">
+            <button id="gpx-fit-button">🔍 Recentrer</button>
+            <button id="gpx-remove-button">✕ Retirer</button>
+          </div>
+        </div>
       </div>
 
       <button id="bivouac-card" class="panel bivouac-card">
@@ -625,6 +770,344 @@
     document.getElementById('bivouac-card').addEventListener('click', () => {
       map.flyTo(bivouacMarker.getLatLng(), 16);
       bivouacMarker.openPopup();
+    });
+
+    /* ---------- Import et lecture d'une trace GPX ---------- */
+
+    const gpxFileInput = document.getElementById('gpx-file-input');
+    const gpxDetails = document.getElementById('gpx-details');
+    const gpxProfile = document.getElementById('gpx-profile');
+    const gpxProfileContainer = document.getElementById('gpx-profile-container');
+    const gpxCursorInfo = document.getElementById('gpx-cursor-info');
+    const mapContainer = document.querySelector('.map-container');
+
+    const PROFILE_WIDTH = 288;
+    const PROFILE_HEIGHT = 110;
+    const ELEVATION_THRESHOLD = 5;  // m : ignore le bruit d'altitude du GPS
+    const FLAT_SPEED = 4000;        // m/h sur le plat
+    const CLIMB_SPEED = 300;        // m/h de dénivelé positif
+    const DESCENT_SPEED = 500;      // m/h de dénivelé négatif
+
+    const profileCursorMarker = L.circleMarker([0, 0], {
+      radius: 7,
+      color: '#fff',
+      weight: 3,
+      fillColor: '#d9480f',
+      fillOpacity: 1,
+      interactive: false
+    });
+
+    let currentTrack = null; // { layer, stats }
+
+    function escapeHtml(text) {
+      return String(text ?? '').replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
+    }
+
+    function formatDistance(meters) {
+      return (meters / 1000).toFixed(meters < 10000 ? 2 : 1).replace('.', ',') + ' km';
+    }
+
+    function formatDuration(hours) {
+      const minutes = Math.round(hours * 60);
+      return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
+    }
+
+    function distanceBetween(a, b) {
+      const toRad = Math.PI / 180;
+      const h = Math.sin((b.lat - a.lat) * toRad / 2) ** 2
+        + Math.cos(a.lat * toRad) * Math.cos(b.lat * toRad) * Math.sin((b.lon - a.lon) * toRad / 2) ** 2;
+      return 12742e3 * Math.asin(Math.sqrt(h));
+    }
+
+    // Helpers XML : les fichiers GPX ont un namespace, on compare donc les localName.
+    function childElements(node, name) {
+      return [...node.children].filter(child => child.localName === name);
+    }
+
+    function childText(node, name) {
+      return childElements(node, name)[0]?.textContent.trim() || '';
+    }
+
+    function descendants(node, name) {
+      return [...node.getElementsByTagNameNS('*', name)];
+    }
+
+    function readGpxPoint(element) {
+      return {
+        lat: parseFloat(element.getAttribute('lat')),
+        lon: parseFloat(element.getAttribute('lon')),
+        ele: parseFloat(childText(element, 'ele')),
+        time: Date.parse(childText(element, 'time'))
+      };
+    }
+
+    function hasCoordinates(point) {
+      return isFinite(point.lat) && isFinite(point.lon);
+    }
+
+    function parseGpx(text) {
+      const xml = new DOMParser().parseFromString(text, 'application/xml');
+      if (xml.getElementsByTagName('parsererror').length || xml.documentElement.localName !== 'gpx') {
+        throw new Error('Fichier GPX illisible');
+      }
+
+      // Traces enregistrées (trk) en priorité, sinon itinéraires (rte)
+      let segments = descendants(xml, 'trkseg')
+        .map(segment => childElements(segment, 'trkpt').map(readGpxPoint).filter(hasCoordinates))
+        .filter(segment => segment.length > 1);
+      if (!segments.length) {
+        segments = descendants(xml, 'rte')
+          .map(route => childElements(route, 'rtept').map(readGpxPoint).filter(hasCoordinates))
+          .filter(segment => segment.length > 1);
+      }
+
+      const waypoints = descendants(xml, 'wpt')
+        .map(element => ({
+          ...readGpxPoint(element),
+          name: childText(element, 'name'),
+          description: childText(element, 'desc') || childText(element, 'cmt')
+        }))
+        .filter(hasCoordinates);
+
+      if (!segments.length && !waypoints.length) {
+        throw new Error('Aucune trace dans ce fichier');
+      }
+
+      const track = descendants(xml, 'trk')[0] || descendants(xml, 'rte')[0];
+      const metadata = childElements(xml.documentElement, 'metadata')[0];
+      const name = (track && childText(track, 'name')) || (metadata && childText(metadata, 'name'));
+
+      return { segments, waypoints, name };
+    }
+
+    function computeTrackStats(segments) {
+      const points = [];
+      const cumulativeDistances = [];
+      let distance = 0;
+
+      segments.forEach(segment => segment.forEach((point, i) => {
+        if (i > 0) distance += distanceBetween(segment[i - 1], point);
+        points.push(point);
+        cumulativeDistances.push(distance);
+      }));
+
+      let ascent = 0, descent = 0, reference = null;
+      let minElevation = Infinity, maxElevation = -Infinity;
+      for (const { ele } of points) {
+        if (!isFinite(ele)) continue;
+        minElevation = Math.min(minElevation, ele);
+        maxElevation = Math.max(maxElevation, ele);
+        if (reference === null) {
+          reference = ele;
+        } else if (ele - reference >= ELEVATION_THRESHOLD) {
+          ascent += ele - reference;
+          reference = ele;
+        } else if (reference - ele >= ELEVATION_THRESHOLD) {
+          descent += reference - ele;
+          reference = ele;
+        }
+      }
+
+      // Estimation type FFRandonnée : la plus longue des deux durées + la moitié de l'autre
+      const horizontalTime = distance / FLAT_SPEED;
+      const verticalTime = ascent / CLIMB_SPEED + descent / DESCENT_SPEED;
+      const estimatedHours = Math.max(horizontalTime, verticalTime) + Math.min(horizontalTime, verticalTime) / 2;
+
+      const times = points.map(point => point.time).filter(isFinite);
+      const recordedHours = times.length > 1 ? (times.at(-1) - times[0]) / 36e5 : 0;
+
+      return {
+        points, cumulativeDistances, distance, ascent, descent,
+        minElevation, maxElevation,
+        hasElevation: maxElevation > -Infinity,
+        estimatedHours, recordedHours
+      };
+    }
+
+    function drawElevationProfile(stats) {
+      gpxProfileContainer.hidden = !stats.hasElevation || !stats.distance;
+      if (gpxProfileContainer.hidden) return;
+
+      const top = 10, bottom = 20;
+      const low = stats.minElevation;
+      const high = Math.max(stats.maxElevation, low + 20);
+      const step = Math.ceil(stats.points.length / 600); // allège le tracé des longues traces
+      const x = i => (stats.cumulativeDistances[i] / stats.distance * PROFILE_WIDTH).toFixed(1);
+      const y = ele => (top + (high - ele) / (high - low) * (PROFILE_HEIGHT - top - bottom)).toFixed(1);
+      const baseline = PROFILE_HEIGHT - bottom;
+
+      let path = '', firstX, lastX;
+      stats.points.forEach((point, i) => {
+        if (!isFinite(point.ele) || (i % step && i !== stats.points.length - 1)) return;
+        path += (path ? 'L' : 'M') + x(i) + ' ' + y(point.ele);
+        firstX ??= x(i);
+        lastX = x(i);
+      });
+
+      gpxProfile.innerHTML = `
+        <path d="${path}L${lastX} ${baseline}L${firstX} ${baseline}Z" fill="#f6c9ae"/>
+        <path d="${path}" fill="none" stroke="#d9480f" stroke-width="1.6"/>
+        <line x1="0" x2="${PROFILE_WIDTH}" y1="${baseline}" y2="${baseline}" stroke="#c9cdb8"/>
+        <text x="2" y="${top + 8}">${Math.round(high)} m</text>
+        <text x="2" y="${baseline - 4}">${Math.round(low)} m</text>
+        <text x="0" y="${PROFILE_HEIGHT - 6}">0 km</text>
+        <text x="${PROFILE_WIDTH}" y="${PROFILE_HEIGHT - 6}" text-anchor="end">${formatDistance(stats.distance)}</text>
+        <line id="gpx-profile-cursor" y1="${top}" y2="${baseline}" stroke="#173a2e" stroke-dasharray="3 2" display="none"/>`;
+    }
+
+    function removeTrack() {
+      if (!currentTrack) return;
+      map.removeLayer(currentTrack.layer);
+      profileCursorMarker.remove();
+      currentTrack = null;
+      gpxDetails.hidden = true;
+    }
+
+    function fitTrack() {
+      if (currentTrack) map.fitBounds(currentTrack.layer.getBounds(), { padding: [40, 40], maxZoom: 16 });
+    }
+
+    function showTrack(gpx, fileName) {
+      removeTrack();
+
+      const stats = computeTrackStats(gpx.segments);
+      const layer = L.featureGroup().addTo(map);
+      const name = gpx.name || fileName.replace(/\.gpx$/i, '');
+
+      if (stats.points.length) {
+        const latLngs = gpx.segments.map(segment => segment.map(point => [point.lat, point.lon]));
+        const start = stats.points[0];
+        const end = stats.points.at(-1);
+        const isLoop = distanceBetween(start, end) < 80;
+        const summary = formatDistance(stats.distance)
+          + (stats.hasElevation ? ` · D+ ${Math.round(stats.ascent)} m · D− ${Math.round(stats.descent)} m` : '');
+
+        L.polyline(latLngs, { color: '#fff', weight: 8, opacity: 0.9, interactive: false }).addTo(layer);
+        L.polyline(latLngs, { color: '#d9480f', weight: 4 })
+          .bindPopup(popupContent(`🥾 ${escapeHtml(name)}`, summary))
+          .addTo(layer);
+
+        L.marker([start.lat, start.lon], {
+          icon: htmlIcon(`<span class="map-label gpx-endpoint">🟢 ${isLoop ? 'Départ / arrivée' : 'Départ'}</span>`)
+        }).addTo(layer);
+        if (!isLoop) {
+          L.marker([end.lat, end.lon], {
+            icon: htmlIcon('<span class="map-label gpx-endpoint">🏁 Arrivée</span>')
+          }).addTo(layer);
+        }
+      }
+
+      gpx.waypoints.forEach(waypoint => {
+        const title = `📍 ${escapeHtml(waypoint.name || 'Point d’intérêt')}`;
+        L.marker([waypoint.lat, waypoint.lon], { icon: htmlIcon('<span class="gpx-waypoint">📍</span>') })
+          .bindPopup(waypoint.description ? popupContent(title, escapeHtml(waypoint.description)) : `<b>${title}</b>`)
+          .addTo(layer);
+      });
+
+      currentTrack = { layer, stats };
+
+      const statItems = [
+        ['Distance', formatDistance(stats.distance)],
+        ['Durée est.', formatDuration(stats.estimatedHours)]
+      ];
+      if (stats.recordedHours) statItems.push(['Durée réelle', formatDuration(stats.recordedHours)]);
+      if (stats.hasElevation) {
+        statItems.push(
+          ['D+', Math.round(stats.ascent) + ' m'],
+          ['D−', Math.round(stats.descent) + ' m'],
+          ['Alt. max', Math.round(stats.maxElevation) + ' m'],
+          ['Alt. min', Math.round(stats.minElevation) + ' m']
+        );
+      }
+      if (gpx.waypoints.length) statItems.push(['Points', gpx.waypoints.length]);
+
+      document.getElementById('gpx-name').textContent = '🥾 ' + name;
+      document.getElementById('gpx-stats').innerHTML = statItems
+        .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`)
+        .join('');
+
+      drawElevationProfile(stats);
+      gpxCursorInfo.textContent = stats.hasElevation ? 'Survolez le profil pour suivre la trace sur la carte.' : '';
+      gpxDetails.hidden = false;
+
+      fitTrack();
+      showToast(`Trace « ${name} » importée`);
+    }
+
+    async function loadGpxFile(file) {
+      if (!/\.gpx$/i.test(file.name)) {
+        showToast('Choisissez un fichier .gpx');
+        return;
+      }
+      try {
+        showTrack(parseGpx(await file.text()), file.name);
+      } catch (error) {
+        console.error(error);
+        showToast(error.message || 'Fichier GPX illisible');
+      }
+    }
+
+    // Les deux boutons « Importer » ouvrent l'explorateur de fichiers
+    document.querySelectorAll('.gpx-open-file').forEach(button => {
+      button.addEventListener('click', () => gpxFileInput.click());
+    });
+
+    gpxFileInput.addEventListener('change', () => {
+      const file = gpxFileInput.files[0];
+      gpxFileInput.value = ''; // permet de réimporter le même fichier
+      if (file) loadGpxFile(file);
+    });
+
+    // Glisser-déposer d'un fichier sur la carte
+    mapContainer.addEventListener('dragover', event => {
+      if (!event.dataTransfer.types.includes('Files')) return;
+      event.preventDefault();
+      mapContainer.classList.add('drop-target');
+    });
+
+    mapContainer.addEventListener('dragleave', event => {
+      if (!mapContainer.contains(event.relatedTarget)) mapContainer.classList.remove('drop-target');
+    });
+
+    mapContainer.addEventListener('drop', event => {
+      event.preventDefault();
+      mapContainer.classList.remove('drop-target');
+      const file = event.dataTransfer.files[0];
+      if (file) loadGpxFile(file);
+    });
+
+    document.getElementById('gpx-fit-button').addEventListener('click', fitTrack);
+    document.getElementById('gpx-remove-button').addEventListener('click', removeTrack);
+
+    // Survol du profil : point correspondant sur la carte
+    gpxProfile.addEventListener('pointermove', event => {
+      if (!currentTrack || !currentTrack.stats.distance) return;
+      const { points, cumulativeDistances, distance } = currentTrack.stats;
+      const rect = gpxProfile.getBoundingClientRect();
+      const target = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * distance;
+
+      let low = 0, high = cumulativeDistances.length - 1;
+      while (low < high) {
+        const middle = (low + high) >> 1;
+        if (cumulativeDistances[middle] < target) low = middle + 1;
+        else high = middle;
+      }
+
+      const point = points[low];
+      const cursorX = cumulativeDistances[low] / distance * PROFILE_WIDTH;
+      const cursorLine = gpxProfile.querySelector('#gpx-profile-cursor');
+      cursorLine.setAttribute('x1', cursorX);
+      cursorLine.setAttribute('x2', cursorX);
+      cursorLine.removeAttribute('display');
+
+      profileCursorMarker.setLatLng([point.lat, point.lon]).addTo(map);
+      gpxCursorInfo.textContent = formatDistance(cumulativeDistances[low])
+        + (isFinite(point.ele) ? ` · ${Math.round(point.ele)} m` : '');
+    });
+
+    gpxProfile.addEventListener('pointerleave', () => {
+      profileCursorMarker.remove();
+      gpxProfile.querySelector('#gpx-profile-cursor')?.setAttribute('display', 'none');
     });
   </script>
 </body>
