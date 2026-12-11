@@ -52,7 +52,15 @@
       width: 42px;
       height: 42px;
       border-radius: 8px;
+      overflow: hidden;
       background: #fff;
+    }
+
+    .logo-icon img {
+      width: 42px;
+      height: 42px;
+      object-fit: cover;
+      display: block;
     }
 
     .chip {
@@ -181,6 +189,18 @@
     .leaflet-popup-content p {
       margin: 6px 0 0;
       color: #4a6357;
+    }
+
+    .leaflet-popup-content a.popup-link {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #173a2e;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
     }
 
     .map-buttons {
@@ -338,7 +358,7 @@
 <body>
   <header>
     <div class="logo">
-      <span class="logo-icon">🧭</span>
+      <span class="logo-icon"><img src="image.png" alt="Compass"></span>
       Compass
     </div>
     <span class="chip">Carte de randonnée</span>
@@ -425,8 +445,9 @@
       return offsets.map(([north, east]) => pointNearCenter(north, east));
     }
 
-    function popupContent(title, text = LOREM) {
-      return `<b>${title}</b><p>${text}</p>`;
+    function popupContent(title, text = LOREM, link = null) {
+      const linkHtml = link ? `<a class="popup-link" href="${link}">Voir la fiche espèce →</a>` : '';
+      return `<b>${title}</b><p>${text}</p>${linkHtml}`;
     }
 
     function htmlIcon(html) {
@@ -450,7 +471,7 @@
       'Photos aériennes': aerialPhotos
     }).addTo(map);
 
-    function addZone(label, popupTitle, borderColor, fillColor, offsets) {
+    function addZone(label, popupTitle, borderColor, fillColor, offsets, link = null) {
       L.polygon(pointsNearCenter(offsets), {
         color: borderColor,
         fillColor: fillColor,
@@ -458,7 +479,7 @@
         weight: 2,
         dashArray: '6 5'
       })
-        .bindPopup(popupContent(popupTitle))
+        .bindPopup(popupContent(popupTitle, LOREM, link))
         .bindTooltip(label, { permanent: true, direction: 'center', className: 'map-label' })
         .addTo(map);
     }
@@ -470,7 +491,7 @@
       [[6, -14], [7, -8], [3, -5], [-1, -6], [-2, -12], [1, -16]]);
 
     addZone('🐐 Chamois', '🐐 Habitat du chamois', '#4f7a4f', '#9fc58f',
-      [[-6, 6], [-5, 12], [-9, 16], [-13, 12], [-12, 6]]);
+      [[-6, 6], [-5, 12], [-9, 16], [-13, 12], [-12, 6]], 'chamois.html');
 
     const trailPoints = pointsNearCenter(
       [[12, 6], [8, 4], [5, 0], [2, -1], [0, 0], [-3, -1], [-6, -4], [-9, -8], [-12, -10]]
